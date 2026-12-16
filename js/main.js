@@ -214,6 +214,10 @@ function setupPreview(tracks) {
   let apiScript;
   let loadedId = "";
   let soundEnabled = false;
+  // 선택한 곡이 실제로 재생 중인지 여부. 광고·로딩 중에는 false라서 소리를 내지 않습니다.
+  let videoPlaying = false;
+  let previewState = "idle";
+  let previewMessage = "";
   let pendingSelection;
   let previewTimeout;
 
@@ -225,8 +229,11 @@ function setupPreview(tracks) {
     return canPreparePreview() && (visible || soundEnabled);
   }
 
+  // Sound on은 방문자의 선택만 기억하고, 실제 소리는 곡이 재생 중일 때만 켭니다.
+  // 곡보다 먼저 나오는 광고 소리가 들리지 않게 하기 위함입니다.
   function applySound() {
-    if (soundEnabled) {
+    if (!player) return;
+    if (soundEnabled && videoPlaying) {
       player.unMute();
     } else {
       player.mute();
@@ -234,16 +241,24 @@ function setupPreview(tracks) {
   }
 
   function setPreviewState(state, message) {
+    previewState = state;
+    previewMessage = message || "";
     layer.classList.toggle("is-playing", state === "playing");
     loader.hidden = state !== "loading";
     retry.hidden = state !== "blocked" && state !== "timeout";
     statusTitle.lang = message ? "ko" : "en";
-    const label = state === "playing" ? "Now previewing" : "Preview";
-    statusTitle.textContent = message || label + " — " + selected.title;
+    const label = state === "playing" ? "Now playing" : "Preview";
+    let text = message || label + " — " + selected.title;
+    // 기다리는 동안 Sound on을 눌렀다면 소리가 언제 나오는지 알려 줍니다.
+    if (soundEnabled && (state === "loading" || state === "timeout")) {
+      text += " 영상이 시작되면 소리가 나옵니다.";
+    }
+    statusTitle.textContent = text;
   }
 
   function startPlayback() {
     clearTimeout(previewTimeout);
+    videoPlaying = false;
     setPreviewState("loading", selected.title + " 미리보기 불러오는 중");
     previewTimeout = setTimeout(() => {
       // 광고가 먼저 재생되면 영상 시작이 늦어지므로 오류가 아닌 안내로 표시합니다.
@@ -277,7 +292,11 @@ function setupPreview(tracks) {
       } else {
         setPreviewState("error", "파일로 열면 YouTube 배경 미리보기를 사용할 수 없습니다. 웹 주소(HTTP 또는 HTTPS)로 열어주세요.");
       }
-      if (ready) player.pauseVideo();
+      if (ready) {
+        player.pauseVideo();
+        videoPlaying = false;
+        applySound();
+      }
       return;
     }
     if (!ready) {
@@ -286,10 +305,17 @@ function setupPreview(tracks) {
       return;
     }
 
-    if (loadedId !== selected.id || player.getPlayerState() !== YT.PlayerState.PLAYING) {
+    const waiting = previewState === "loading" || previewState === "timeout";
+    const playerState = player.getPlayerState();
+    const inProgress = playerState === YT.PlayerState.PLAYING || playerState === YT.PlayerState.BUFFERING;
+    if (loadedId === selected.id && !videoPlaying && waiting && inProgress) {
+      // 같은 곡을 이미 불러오는 중(광고 포함)이면 다시 시작하지 않고 문구만 갱신합니다.
+      setPreviewState(previewState, previewMessage);
+    } else if (loadedId !== selected.id || !videoPlaying) {
       startPlayback();
     } else {
       clearTimeout(previewTimeout);
+      applySound();
       setPreviewState("playing");
     }
   }
@@ -318,6 +344,18 @@ function setupPreview(tracks) {
       if (canPreparePreview()) createPlayer();
     };
     document.head.append(script);
+  }
+
+  // 영상에 YouTube 자막(CC)이 있으면 배경 미리보기에서는 끕니다.
+  // cc_load_policy=0만으로는 꺼지지 않아, 재생이 시작될 때마다 자막 모듈을 내립니다.
+  // (영상 화면에 직접 새겨진 글자는 끌 수 없습니다.)
+  function hideCaptions(target) {
+    try {
+      target.setOption("captions", "track", {});
+      target.unloadModule("captions");
+    } catch {
+      // 자막이 없는 영상이거나 API가 지원하지 않으면 그대로 둡니다.
+    }
   }
 
   function createPlayer() {
@@ -350,6 +388,10 @@ function setupPreview(tracks) {
           if (loadedId !== selected.id || (playingId && playingId !== loadedId)) return;
           if (data === YT.PlayerState.PLAYING) {
             clearTimeout(previewTimeout);
+            hideCaptions(target);
+            // 곡이 실제로 시작된 시점에 Sound on이면 이제 소리를 켭니다.
+            videoPlaying = true;
+            applySound();
             setPreviewState("playing");
           }
           if (data === YT.PlayerState.ENDED) {
@@ -417,7 +459,6 @@ function setupPreview(tracks) {
     soundEnabled = enabled;
     sound.setAttribute("aria-pressed", String(soundEnabled));
     soundLabel.textContent = soundEnabled ? "Sound on" : "Sound off";
-    retry.textContent = soundEnabled ? "미리보기 재생" : "무음 미리보기 재생";
     applySound();
     syncPlayer();
   }
