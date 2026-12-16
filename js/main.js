@@ -203,18 +203,26 @@ function setupPreview(tracks) {
   const embed = document.getElementById("preview-embed");
   const closeMiniPlayer = document.getElementById("mini-player-close");
   const canEmbed = /^https?:$/.test(location.protocol);
-  let selected = tracks.find(track => track.order === 1) ?? tracks[0];
+  // 섹션에 들어올 때 기본으로 재생할 곡(月下 · Wolha)
+  const defaultTrack = tracks.find(track => /wolha|월하|月下/iu.test(track.title))
+    ?? tracks.find(track => track.order === 1)
+    ?? tracks[0];
+  let selected = defaultTrack;
   let visible = false;
   let player;
   let ready = false;
-  let requested = false;
+  let apiScript;
   let loadedId = "";
   let soundEnabled = false;
   let pendingSelection;
   let previewTimeout;
 
+  function canPreparePreview() {
+    return canEmbed && previewMedia.matches && !document.hidden;
+  }
+
   function shouldPlay() {
-    return canEmbed && (visible || soundEnabled) && previewMedia.matches && !document.hidden;
+    return canPreparePreview() && (visible || soundEnabled);
   }
 
   function applySound() {
@@ -228,7 +236,7 @@ function setupPreview(tracks) {
   function setPreviewState(state, message) {
     layer.classList.toggle("is-playing", state === "playing");
     loader.hidden = state !== "loading";
-    retry.hidden = state !== "blocked";
+    retry.hidden = state !== "blocked" && state !== "timeout";
     statusTitle.lang = message ? "ko" : "en";
     const label = state === "playing" ? "Now previewing" : "Preview";
     statusTitle.textContent = message || label + " — " + selected.title;
@@ -238,8 +246,9 @@ function setupPreview(tracks) {
     clearTimeout(previewTimeout);
     setPreviewState("loading", selected.title + " 미리보기 불러오는 중");
     previewTimeout = setTimeout(() => {
-      setPreviewState("error", "YouTube 미리보기에 연결하지 못했습니다.");
-    }, 12000);
+      // 광고가 먼저 재생되면 영상 시작이 늦어지므로 오류가 아닌 안내로 표시합니다.
+      setPreviewState("timeout", "YouTube에서 영상을 불러오고 있습니다. 광고가 먼저 재생되면 시간이 더 소요됩니다.");
+    }, 20000);
     if (!ready) return;
 
     applySound();
@@ -262,29 +271,20 @@ function setupPreview(tracks) {
     sound.disabled = !ready || !playingAllowed || !visible;
     if (!playingAllowed) {
       clearTimeout(previewTimeout);
+      if (canPreparePreview()) preparePlayer();
       if (canEmbed) {
         setPreviewState("idle");
       } else {
-        setPreviewState("error", "파일로 열면 YouTube 배경 미리보기를 사용할 수 없습니다. HTTP 주소로 열어주세요.");
+        setPreviewState("error", "파일로 열면 YouTube 배경 미리보기를 사용할 수 없습니다. 웹 주소(HTTP 또는 HTTPS)로 열어주세요.");
       }
       if (ready) player.pauseVideo();
       return;
     }
-    if (!requested) {
-      requested = true;
+    if (!ready) {
       startPlayback();
-      const script = make("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      script.onerror = () => {
-        requested = false;
-        script.remove();
-        clearTimeout(previewTimeout);
-        setPreviewState("error", "YouTube 플레이어를 불러오지 못했습니다.");
-      };
-      window.onYouTubeIframeAPIReady = createPlayer;
-      document.head.append(script);
+      preparePlayer();
+      return;
     }
-    if (!ready) return;
 
     if (loadedId !== selected.id || player.getPlayerState() !== YT.PlayerState.PLAYING) {
       startPlayback();
@@ -292,6 +292,32 @@ function setupPreview(tracks) {
       clearTimeout(previewTimeout);
       setPreviewState("playing");
     }
+  }
+
+  function preparePlayer() {
+    if (player || apiScript) return;
+    if (typeof window.YT?.Player === "function") {
+      createPlayer();
+      return;
+    }
+
+    const script = make("script");
+    apiScript = script;
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      if (apiScript !== script) return;
+      apiScript = undefined;
+      script.remove();
+      if (!shouldPlay()) return;
+      clearTimeout(previewTimeout);
+      setPreviewState("timeout", "YouTube 플레이어를 불러오지 못했습니다.");
+    };
+    window.onYouTubeIframeAPIReady = () => {
+      if (apiScript !== script) return;
+      apiScript = undefined;
+      if (canPreparePreview()) createPlayer();
+    };
+    document.head.append(script);
   }
 
   function createPlayer() {
@@ -376,7 +402,17 @@ function setupPreview(tracks) {
     });
   }
 
-  retry.addEventListener("click", startPlayback);
+  retry.addEventListener("click", () => {
+    if (!shouldPlay()) return;
+    if (!ready) {
+      apiScript?.remove();
+      apiScript = undefined;
+      player?.destroy();
+      player = undefined;
+    }
+    startPlayback();
+    preparePlayer();
+  });
   function setSound(enabled) {
     soundEnabled = enabled;
     sound.setAttribute("aria-pressed", String(soundEnabled));
@@ -392,10 +428,19 @@ function setupPreview(tracks) {
   selected.row.classList.add("is-active");
   syncPlayer();
   const observer = new IntersectionObserver(([entry]) => {
+    const entering = entry.isIntersecting && !visible;
     visible = entry.isIntersecting;
+    // 섹션에 새로 들어오면 月下부터 다시 재생합니다.
+    // 소리를 켜고 미니 플레이어로 듣던 곡은 끊지 않도록 그대로 둡니다.
+    if (entering && !soundEnabled) {
+      clearTimeout(pendingSelection);
+      select(defaultTrack);
+      return;
+    }
     syncPlayer();
   });
   observer.observe(featured);
+
   window.addEventListener("scroll", () => clearTimeout(pendingSelection), { passive: true });
   previewMedia.addEventListener("change", syncPlayer);
   document.addEventListener("visibilitychange", syncPlayer);
