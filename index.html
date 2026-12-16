@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ORIIA Studio의 영상 포트폴리오. YUL 뮤직비디오, 단편 영상, 제작 실험을 만나보세요.">
+  <title>ORIIA Studio — Portfolio Vol. 01</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&amp;family=Inter:wght@400;500&amp;family=Noto+Serif+KR:wght@300;400&amp;display=swap">
+  <link rel="stylesheet" href="./css/style.css?v=37">
+  <script src="./js/config.js?v=34" defer></script>
+  <script src="./js/main.js?v=36" defer></script>
+</head>
+<body>
+  <a class="skip" href="#featured">작품 목록으로 이동</a>
+
+  <header class="site-header" lang="en">
+    <div class="wrap masthead">
+      <a class="brand-mark" href="#top" aria-label="ORIIA Studio"><img src="./assets/logo.svg" width="140" height="70" alt="ORIIA Studio"></a>
+      <nav class="label main-nav" aria-label="Portfolio">
+        <a href="#top">Introduce</a>
+        <a href="#featured">Featured</a>
+        <a href="#works">Works</a>
+        <a href="#study">Exploring</a>
+      </nav>
+      <p class="label issue">Vol. 01</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="cover" id="top" aria-labelledby="cover-title">
+      <div class="wrap cover-layout">
+        <div class="cover-title" lang="en">
+          <p class="label eyebrow">Storyteller &amp; AI Filmmaker</p>
+          <h1 id="cover-title"><span>I don’t just make videos.</span><span>I <em>breathe life</em> into them —</span><span>until they <em>move you.</em></span></h1>
+        </div>
+        <div class="cover-foot">
+          <div class="intro">
+            <p class="label" lang="en">From the first idea to the final cut</p>
+            <div class="intro-message">
+              <p class="intro-copy">상상하는 것을 좋아하고, 그 상상을 음악과 영상으로 풀어내는 1인 창작자입니다. AI를 활용해 이야기와 세계관을 구상하고, 음악과 영상의 연출부터 편집까지 직접 작업하며 저만의 작품을 만들어가고 있습니다.</p>
+              <p class="intro-signoff" lang="en">Inspired by Origin. Powered by AI.</p>
+            </div>
+          </div>
+          <div class="cover-foot-row" lang="en">
+            <p class="process">Story — Character — Music — Visual — Edit</p>
+            <div class="cover-actions">
+              <a class="pill pill-filled youtube-button" data-channel="main" target="_blank" rel="noopener noreferrer" aria-label="ORIIA Studio on YouTube"><img class="icon" src="./assets/youtube-light.svg" alt="">YouTube</a>
+              <button class="pill cover-email" type="button" data-email disabled aria-label="Copy ORIIA Studio email address">
+                <svg class="icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <g class="mail-outline" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+                    <rect x="2.5" y="4.583" width="15" height="10.834" rx="1.25"/>
+                    <path d="M2.917 5.417 10 10.833l7.083-5.416"/>
+                  </g>
+                  <path class="mail-solid" display="none" fill="#fff" d="M4 4h12c.64 0 1.2.3 1.57.76L10 10.18 2.43 4.76A2 2 0 0 1 4 4ZM2 6.48l7.55 5.41c.27.19.63.19.9 0L18 6.48V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/>
+                </svg>
+                Email
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="featured" id="featured" aria-labelledby="featured-title">
+      <div class="featured-art">
+        <div class="featured-poster"></div>
+        <div class="featured-video" inert>
+          <div class="mini-player-controls" hidden>
+            <button class="mini-player-close label" id="mini-player-close" type="button" aria-label="Close YUL mini player">Close</button>
+          </div>
+          <div class="preview-embed" id="preview-embed"></div>
+        </div>
+        <div class="featured-shade"></div>
+      </div>
+      <div class="wrap featured-content">
+        <header class="featured-heading">
+          <p class="label" lang="en">No. 01 — Featured Project</p>
+          <h2 id="featured-title" lang="en">YUL <em>— 1st Album</em></h2>
+          <p class="featured-intro">4인조 AI K-pop 아이돌 그룹 YUL의 가상의 조선 세계관을 현대적으로 풀어낸 첫 번째 앨범.</p>
+        </header>
+        <ol class="tracks" id="tracks" aria-busy="true" aria-label="YUL 트랙 목록"></ol>
+        <p class="section-status" id="featured-status" role="status" data-loading>영상을 불러오는 중입니다.</p>
+        <div class="preview-loader" id="preview-loader" aria-hidden="true" hidden><span class="loading-ring"></span></div>
+        <div class="preview-status label" id="preview-status" lang="en" hidden>
+          <div class="preview-message">
+            <span id="preview-title"></span>
+            <button class="preview-retry" id="preview-retry" type="button" lang="ko" hidden>무음 미리보기 재생</button>
+          </div>
+          <button class="sound-toggle label" id="preview-sound" type="button" aria-label="Preview sound" aria-pressed="false" disabled>
+            <span id="preview-sound-label">Sound off</span>
+            <img class="icon sound-muted" src="./assets/muted.svg?v=18" alt="">
+            <img class="icon sound-playing" src="./assets/sound.svg?v=18" alt="">
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="works" id="works" aria-labelledby="works-title">
+      <div class="wrap">
+        <header class="section-heading" lang="en">
+          <p class="label">No. 02 — Other Works</p>
+          <h2 id="works-title">Other stories.</h2>
+          <p class="lede">Different formats. The same instinct to tell a story.</p>
+        </header>
+        <ul class="work-grid" id="work-grid" aria-busy="true"></ul>
+        <p class="section-status" id="works-status" role="status" data-loading>영상을 불러오는 중입니다.</p>
+        <div class="works-actions" hidden>
+          <button class="pill works-toggle" type="button" aria-expanded="false" aria-controls="work-grid" lang="en"><span>View all works</span><img class="icon" src="./assets/down.svg" alt=""></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="study" id="study" aria-labelledby="study-title">
+      <div class="wrap study-head" lang="en">
+        <header class="section-heading">
+          <p class="label">No. 03 — Always Exploring</p>
+          <h2 id="study-title">A space to experiment.</h2>
+          <p class="lede">I explore the possibilities of AI filmmaking through experimentation and continuous learning.</p>
+          <a class="pill pill-filled youtube-button" data-channel="study" target="_blank" rel="noopener noreferrer" aria-label="ORIIA Study on YouTube"><img class="icon" src="./assets/youtube-light.svg" alt="">YouTube</a>
+        </header>
+        <div class="slider-controls" hidden>
+          <button class="round prev" type="button" aria-label="Previous study cards" aria-controls="study-track" disabled><img class="icon" src="./assets/previous.svg" alt=""></button>
+          <button class="round next" type="button" aria-label="Next study cards" aria-controls="study-track" disabled><img class="icon" src="./assets/next.svg" alt=""></button>
+        </div>
+      </div>
+      <ul class="study-track" id="study-track" aria-label="스터디 영상" aria-busy="true"></ul>
+      <p class="section-status wrap" id="study-status" role="status" data-loading>영상을 불러오는 중입니다.</p>
+    </section>
+  </main>
+
+  <footer class="footer wrap" id="contact" lang="en">
+    <div class="footer-row">
+      <a class="footer-brand" href="#top"><span>ORIIA</span><em>Stories that stay with you.</em></a>
+      <div class="footer-links">
+        <a data-channel="main" target="_blank" rel="noopener noreferrer" aria-label="ORIIA Studio on YouTube"><img class="icon" src="./assets/youtube-dark.svg" alt="">YouTube</a>
+        <button class="footer-email" type="button" data-email disabled aria-label="Copy ORIIA Studio email address"><img class="icon" src="./assets/email-dark.svg" alt="">Email</button>
+      </div>
+    </div>
+    <p class="copyright">© <span id="year"></span> ORIIA Studio. All rights reserved.</p>
+  </footer>
+  <p class="email-toast" id="email-toast" role="status"></p>
+  <dialog class="email-dialog" id="email-dialog" aria-labelledby="email-dialog-title">
+    <form method="dialog">
+      <h2 id="email-dialog-title">이메일 주소</h2>
+      <input id="email-address" type="text" readonly aria-labelledby="email-dialog-title">
+      <button class="pill" type="submit">닫기</button>
+    </form>
+  </dialog>
+</body>
+</html>
