@@ -225,8 +225,10 @@ function setupPreview(tracks) {
     return canEmbed && previewMedia.matches && !document.hidden;
   }
 
+  // YUL 섹션이 화면에 보일 때만 재생합니다.
+  // 섹션 밖에서 계속 듣는 미니 플레이어는 쓰지 않고, 전체 감상은 YouTube 채널로 유도합니다.
   function shouldPlay() {
-    return canPreparePreview() && (visible || soundEnabled);
+    return canPreparePreview() && visible;
   }
 
   // Sound on은 방문자의 선택만 기억하고, 실제 소리는 곡이 재생 중일 때만 켭니다.
@@ -259,7 +261,7 @@ function setupPreview(tracks) {
   function startPlayback() {
     clearTimeout(previewTimeout);
     videoPlaying = false;
-    setPreviewState("loading", selected.title + " 미리보기 불러오는 중");
+    setPreviewState("loading", selected.title + " 영상 불러오는 중");
     previewTimeout = setTimeout(() => {
       // 광고가 먼저 재생되면 영상 시작이 늦어지므로 오류가 아닌 안내로 표시합니다.
       setPreviewState("timeout", "YouTube에서 영상을 불러오고 있습니다. 광고가 먼저 재생되면 시간이 더 소요됩니다.");
@@ -472,8 +474,7 @@ function setupPreview(tracks) {
     const entering = entry.isIntersecting && !visible;
     visible = entry.isIntersecting;
     // 섹션에 새로 들어오면 月下부터 다시 재생합니다.
-    // 소리를 켜고 미니 플레이어로 듣던 곡은 끊지 않도록 그대로 둡니다.
-    if (entering && !soundEnabled) {
+    if (entering) {
       clearTimeout(pendingSelection);
       select(defaultTrack);
       return;
