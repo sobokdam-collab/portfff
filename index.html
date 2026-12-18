@@ -13,11 +13,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&amp;family=Inter:wght@400;500&amp;family=Noto+Serif+KR:wght@300;400&amp;display=swap">
-  <link rel="stylesheet" href="./css/style.css?v=37">
+  <link rel="stylesheet" href="./css/style.css?v=41">
   <script src="./js/config.js?v=34" defer></script>
   <link rel="preload" href="https://www.youtube.com/iframe_api" as="script"
     media="(any-hover: hover) and (prefers-reduced-motion: no-preference) and (min-width: 721px)">
-  <script src="./js/main.js?v=44" defer></script>
+  <script src="./js/main.js?v=46" defer></script>
 </head>
 <body>
   <a class="skip" href="#featured">작품 목록으로 이동</a>
@@ -73,6 +73,8 @@
     <section class="featured" id="featured" aria-labelledby="featured-title">
       <div class="featured-art">
         <div class="featured-poster"></div>
+        <!-- 곡에 마우스를 올리면 영상이 뜨기 전까지 그 곡의 썸네일을 깔고 천천히 확대합니다 -->
+        <div class="featured-cover" aria-hidden="true"><img alt="" decoding="async"></div>
         <div class="featured-video" inert>
           <div class="mini-player-controls" hidden>
             <button class="mini-player-close label" id="mini-player-close" type="button" aria-label="Close YUL mini player">Close</button>
@@ -86,6 +88,8 @@
           <p class="label" lang="en">No. 01 — Featured Project</p>
           <h2 id="featured-title" lang="en">YUL <em>— 1st Album</em></h2>
           <p class="featured-intro">4인조 AI K-pop 아이돌 그룹 YUL의 가상의 조선 세계관을 현대적으로 풀어낸 첫 번째 앨범.</p>
+          <!-- 마우스로 미리보기가 되는 화면(데스크톱)에서만 보이는 안내 -->
+          <p class="featured-hint">곡에 마우스를 올리면 해당 영상을 미리 볼 수 있습니다.</p>
         </header>
         <ol class="tracks" id="tracks" aria-busy="true" aria-label="YUL 트랙 목록"></ol>
         <p class="section-status" id="featured-status" role="status" data-loading>영상을 불러오는 중입니다.</p>

@@ -200,6 +200,14 @@ function setupPreview(tracks) {
   const sound = document.getElementById("preview-sound");
   const soundLabel = document.getElementById("preview-sound-label");
   const layer = featured.querySelector(".featured-video");
+  const cover = featured.querySelector(".featured-cover");
+  const coverImage = cover?.querySelector("img");
+  // 지금 커버에 깔린 곡의 영상 ID. 같은 곡이면 확대 애니메이션을 처음부터 다시 하지 않습니다.
+  let coverId = "";
+  // 영상이 빨리 준비돼도 썸네일 확대를 최소 이 시간만큼 보여 준 뒤 영상을 드러냅니다.
+  const minCoverMs = 3000;
+  let loadStartedAt = 0;
+  let revealTimer;
   const embed = document.getElementById("preview-embed");
   const closeMiniPlayer = document.getElementById("mini-player-close");
   const canEmbed = /^https?:$/.test(location.protocol);
@@ -242,11 +250,37 @@ function setupPreview(tracks) {
     }
   }
 
+  // 영상을 불러오는 동안 선택한 곡의 썸네일을 배경에 깔고 천천히 확대합니다.
+  // 영상이 재생되면 그 위로 영상이 서서히 나타나고, 미리보기가 멈추면 기본 배경으로 돌아갑니다.
+  function updateCover(state) {
+    if (!cover || !coverImage) return;
+    const active = state === "loading" || state === "timeout" || state === "playing";
+    cover.classList.toggle("is-visible", active);
+    if (!active) {
+      coverId = "";
+      cover.classList.remove("is-zooming");
+      return;
+    }
+    if (coverId === selected.id) return;
+    const source = selected.row.querySelector(".track-thumb img");
+    if (!source) return;
+    coverId = selected.id;
+    coverImage.src = source.currentSrc || source.src;
+    // hqdefault(480×360)는 위아래 검은 띠가 있어 CSS에서 더 확대해 잘라 냅니다.
+    coverImage.classList.toggle("is-letterboxed", source.naturalWidth > 0 && source.naturalWidth <= 480);
+    // 곡이 바뀌면 확대 애니메이션을 처음부터 다시 시작합니다.
+    cover.classList.remove("is-zooming");
+    void cover.offsetWidth;
+    cover.classList.add("is-zooming");
+  }
+
   function setPreviewState(state, message) {
     previewState = state;
     previewMessage = message || "";
     layer.classList.toggle("is-playing", state === "playing");
-    loader.hidden = state !== "loading";
+    updateCover(state);
+    // 커버가 확대되는 것 자체가 로딩 표시라서, 커버가 있으면 가운데 로딩 링은 숨깁니다.
+    loader.hidden = state !== "loading" || coverId !== "";
     retry.hidden = state !== "blocked" && state !== "timeout";
     statusTitle.lang = message ? "ko" : "en";
     const label = state === "playing" ? "Now playing" : "Preview";
@@ -260,6 +294,8 @@ function setupPreview(tracks) {
 
   function startPlayback() {
     clearTimeout(previewTimeout);
+    clearTimeout(revealTimer);
+    loadStartedAt = performance.now();
     videoPlaying = false;
     setPreviewState("loading", selected.title + " 영상 불러오는 중");
     previewTimeout = setTimeout(() => {
@@ -277,6 +313,20 @@ function setupPreview(tracks) {
     }
   }
 
+  // 뒤에서 미리 재생하던 영상을 화면에 드러냅니다.
+  // 기다리는 동안 지나간 앞부분을 보여 주도록, 기다렸다면 시작 위치로 되돌립니다.
+  function revealVideo(target, rewind) {
+    if (!shouldPlay() || loadedId !== selected.id) return;
+    if (rewind) {
+      const duration = target.getDuration();
+      target.seekTo(duration > 0 && duration <= previewStartSeconds ? 0 : previewStartSeconds, true);
+    }
+    // 곡이 화면에 나타나는 시점에 Sound on이면 이제 소리를 켭니다.
+    videoPlaying = true;
+    applySound();
+    setPreviewState("playing");
+  }
+
   function syncPlayer() {
     status.hidden = !previewMedia.matches;
     const playingAllowed = shouldPlay();
@@ -288,6 +338,7 @@ function setupPreview(tracks) {
     sound.disabled = !ready || !playingAllowed || !visible;
     if (!playingAllowed) {
       clearTimeout(previewTimeout);
+      clearTimeout(revealTimer);
       if (canPreparePreview()) preparePlayer();
       if (canEmbed) {
         setPreviewState("idle");
@@ -391,10 +442,16 @@ function setupPreview(tracks) {
           if (data === YT.PlayerState.PLAYING) {
             clearTimeout(previewTimeout);
             hideCaptions(target);
-            // 곡이 실제로 시작된 시점에 Sound on이면 이제 소리를 켭니다.
-            videoPlaying = true;
-            applySound();
-            setPreviewState("playing");
+            // 이미 화면에 드러난 뒤의 PLAYING(되감기 직후 등)은 다시 처리하지 않습니다.
+            if (videoPlaying) return;
+            const wait = minCoverMs - (performance.now() - loadStartedAt);
+            clearTimeout(revealTimer);
+            if (wait > 0) {
+              // 영상은 뒤에서 소리 없이 재생해 두고, 썸네일을 최소 3초 보여 준 뒤 드러냅니다.
+              revealTimer = setTimeout(() => revealVideo(target, true), wait);
+            } else {
+              revealVideo(target, false);
+            }
           }
           if (data === YT.PlayerState.ENDED) {
             const duration = target.getDuration();
