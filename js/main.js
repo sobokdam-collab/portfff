@@ -209,7 +209,6 @@ function setupPreview(tracks) {
   let loadStartedAt = 0;
   let revealTimer;
   const embed = document.getElementById("preview-embed");
-  const closeMiniPlayer = document.getElementById("mini-player-close");
   const canEmbed = /^https?:$/.test(location.protocol);
   // 섹션에 들어올 때 기본으로 재생할 곡(月下 · Wolha)
   const defaultTrack = tracks.find(track => /wolha|월하|月下/iu.test(track.title))
@@ -287,7 +286,9 @@ function setupPreview(tracks) {
     let text = message || label + " — " + selected.title;
     // 기다리는 동안 Sound on을 눌렀다면 소리가 언제 나오는지 알려 줍니다.
     if (soundEnabled && (state === "loading" || state === "timeout")) {
-      text += " 영상이 시작되면 소리가 나옵니다.";
+      // "영상"이 두 번 겹치지 않게 앞의 "영상"을 빼고, 문장이 아닌 문구 뒤에는 · 로 구분합니다.
+      text = text.replace(/ 영상 불러오는 중$/, " 불러오는 중");
+      text += (/[.!?]$/.test(text) ? " " : " · ") + "영상이 시작되면 소리가 나옵니다.";
     }
     statusTitle.textContent = text;
   }
@@ -330,11 +331,6 @@ function setupPreview(tracks) {
   function syncPlayer() {
     status.hidden = !previewMedia.matches;
     const playingAllowed = shouldPlay();
-    const miniPlayerVisible = ready && playingAllowed && soundEnabled && !visible;
-    featured.classList.toggle("has-mini-player", miniPlayerVisible);
-    layer.classList.toggle("is-mini-player", miniPlayerVisible);
-    layer.inert = !miniPlayerVisible;
-    closeMiniPlayer.parentElement.hidden = !miniPlayerVisible;
     sound.disabled = !ready || !playingAllowed || !visible;
     if (!playingAllowed) {
       clearTimeout(previewTimeout);
@@ -524,7 +520,6 @@ function setupPreview(tracks) {
   sound.addEventListener("click", () => {
     if (!sound.disabled) setSound(!soundEnabled);
   });
-  closeMiniPlayer.addEventListener("click", () => setSound(false));
   selected.row.classList.add("is-active");
   syncPlayer();
   const observer = new IntersectionObserver(([entry]) => {
