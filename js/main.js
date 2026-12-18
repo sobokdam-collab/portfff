@@ -205,7 +205,7 @@ function setupPreview(tracks) {
   // 지금 커버에 깔린 곡의 영상 ID. 같은 곡이면 확대 애니메이션을 처음부터 다시 하지 않습니다.
   let coverId = "";
   // 영상이 빨리 준비돼도 썸네일 확대를 최소 이 시간만큼 보여 준 뒤 영상을 드러냅니다.
-  const minCoverMs = 3000;
+  const minCoverMs = 1000;
   let loadStartedAt = 0;
   let revealTimer;
   const embed = document.getElementById("preview-embed");
@@ -447,7 +447,7 @@ function setupPreview(tracks) {
             const wait = minCoverMs - (performance.now() - loadStartedAt);
             clearTimeout(revealTimer);
             if (wait > 0) {
-              // 영상은 뒤에서 소리 없이 재생해 두고, 썸네일을 최소 3초 보여 준 뒤 드러냅니다.
+              // 영상은 뒤에서 소리 없이 재생해 두고, 썸네일을 최소 1초 보여 준 뒤 드러냅니다.
               revealTimer = setTimeout(() => revealVideo(target, true), wait);
             } else {
               revealVideo(target, false);
